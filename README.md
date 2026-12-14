@@ -3,7 +3,7 @@ N.-P. Diamantopoulos et al., “Ultrafast spiking membrane laser neuromorphic ha
 
 Subject to NTT SOFTWARE LICENSE AGREEMENT.
 
-The MATLAB scripts analyze experimentally measured responses of a silicon-integrated membrane-feedback laser to 100-GBaud electrical input streams. This release covers information-processing capacity (IPC), MNIST handwritten-digit classification, and Mackey–Glass time-series prediction. The classification and time-series prediction scripts are configured for reproducing the MNIST and Mackey–Glass results, respectively. The corresponding Two-Moons and Santa Fe experimental recordings and metadata are not included in the reviewer package.
+The MATLAB scripts analyze experimentally measured responses of a silicon-integrated membrane-feedback laser to 100-GBaud electrical input streams. This release covers information-processing capacity (IPC), MNIST handwritten-digit classification, Mackey–Glass time-series prediction, and characterization of response fidelity and nonlinear transformation. The classification and time-series prediction scripts are configured for reproducing the MNIST and Mackey–Glass results, respectively.
 
 ### Repository contents
 
@@ -12,6 +12,7 @@ Main script files:
 1. SpikeLD_RC_IPC_forReview.m
 2. SpikeLD_RC_Classification_forReview.m
 3. SpikeLD_RC_TimeSeriesPrediction_forReview.m
+4. SpikeLD_RC_NonlinearAnalysis_forReview.m
 
 Dataset preparation and loading utilities:
 
@@ -22,7 +23,7 @@ Dataset preparation and loading utilities:
 
 The MNIST dataset-loading utility requires the original MNIST IDX files, while the Santa Fe utility requires the original SantaFeA.dat and SantaFeA2.dat files. These utilities generate reference datasets and do not reproduce the experimentally measured reservoir responses. The original experimental datasets and corresponding measurement metadata should be used when reproducing the reported results.
 
-The classification and time-series prediction scripts also contain task-specific code for Two-Moons and Santa Fe, respectively, for reference purposes. The corresponding experimental recordings and metadata are not provided, and these configurations are not supported for end-to-end reproduction in this release.
+The classification and time-series prediction scripts also contain task-specific code for Two-Moons and Santa Fe, respectively, for reference purposes. The nonlinear-response analysis script uses experimental recordings obtained with Two-Moons input sequences independently of the classification readout.
 
 ### Experimental data traces and metadata access
 
@@ -44,8 +45,9 @@ Public availability on GitHub does not constitute permission to use, modify, red
 - Signal Processing Toolbox for resampling, raised-cosine filter design, and spectrum analysis ("resample", "upfirdn", "rcosdesign", "periodogram").
 - Image Processing Toolbox is needed only if the optional MNIST utility is modified to resize images; no resizing is required for the supplied 28 × 28 dataset.
 - A 64-bit MATLAB installation and sufficient RAM/disk space for the full MNIST recordings and reservoir-state matrices are recommended.
+- The third-order Volterra analysis requires several GB of available RAM for kernel-matrix construction and ridge regression.
 
-The scripts process existing measured data; they do not control the signal generator (AWG), oscilloscope, or laser hardware. No additional third-party MATLAB function files are required by the three main scripts.
+The scripts process existing measured data; they do not control the signal generator (AWG), oscilloscope, or laser hardware. No additional third-party MATLAB function files are required by the main scripts.
 
 ### Tested environment
 
@@ -82,6 +84,7 @@ SupplementaryCode/
 |-- SpikeLD_RC_IPC_forReview.m
 |-- SpikeLD_RC_Classification_forReview.m
 |-- SpikeLD_RC_TimeSeriesPrediction_forReview.m
+|-- SpikeLD_RC_NonlinearAnalysis_forReview.m
 |
 |-- tools/
 |   |-- MNIST_dataset_load.m
@@ -100,6 +103,13 @@ SupplementaryCode/
 |   |-- bias_100.0GBd_4.4mA_1.10Vpp_16nodes.mat
 |   `-- DSOdata_100.0GBd_4.4mA_1.10Vpp_16nodes_<block_end_index>.bin
 |
+|-- TwoMoons_metadata/           [Provided separately]
+|   |-- twomoons_dataset.mat
+|   |-- Mask_64nodes.mat
+|   |-- Sync_100.0GBd.mat
+|   |-- StartFrame_100.0GBd_<Ib>mA_1.10Vpp_64nodes.mat
+|   `-- DSOdata_100.0GBd_<Ib>mA_1.10Vpp_64nodes_<block_end_index>.bin
+|
 `-- MG_metadata/                 [Provided separately]
     |-- MackeyGlass_dataset.mat
     |-- MG_100.0GBd_4.3mA_1.10Vpp_9nodes.mat
@@ -109,6 +119,8 @@ SupplementaryCode/
 
 The "<block_end_index>" segment is the original cumulative sample index for each recorded DSO block. There are multiple files with different indices; retain the provided names rather than literally using the angle-bracket placeholder. The exact number of files depends on the data/block settings.
 
+For the nonlinear-response analysis, "<Ib>" takes the values 4.0, 4.2, 4.4, 8.0 and 0.0, where 0.0 denotes the MZM reference. The same projection mask and synchronization sequence are used across all five operating conditions.
+
 ### Run from MATLAB
 
 Run one analysis at a time:
@@ -116,6 +128,7 @@ Run one analysis at a time:
 1. run('SpikeLD_RC_IPC_forReview.m');
 2. run('SpikeLD_RC_Classification_forReview.m');
 3. run('SpikeLD_RC_TimeSeriesPrediction_forReview.m');
+4. run('SpikeLD_RC_NonlinearAnalysis_forReview.m');
 
 Each script starts by clearing the workspace and closing existing figures; run them sequentially rather than relying on variables from another script. Change the "par.*" settings near the start of a script only if you also have the matching measurements and metadata files. To reduce figure generation, set "plot_on = 0" at the start of the relevant script.
 
@@ -131,7 +144,7 @@ Outputs: "IPC_results/Results_100.0GBd_4.3mA_1.10Vpp_20nodes.mat" (including "pa
 
 The script uses a stored random input sequence ("u_save", 10,000 original input samples), with 5,000 samples assigned to the initial interval and 5,000 to capacity evaluation. It forms delayed Legendre-polynomial targets up to degree 7 and a maximum input delay of 20 steps.
 
-Manuscript comparison: Fig. 5a,b (order-resolved IPC and single-delay correlations). No single numerical total IPC is specified here as a pass/fail threshold; compare the degree-resolved results with the corresponding experimental condition in the paper. One delay step is one original random input sample, corresponding to 200 ps for the 20-symbol mask at 100 GBaud, not one 10-ps transmitted symbol.
+Manuscript comparison: Fig. 6a,b (order-resolved IPC and single-delay correlations). No single numerical total IPC is specified here as a pass/fail threshold; compare the degree-resolved results with the corresponding experimental condition in the paper. One delay step is one original random input sample, corresponding to 200 ps for the 20-symbol mask at 100 GBaud, not one 10-ps transmitted symbol.
 
 2. MNIST handwritten-digit classification
 
@@ -148,7 +161,7 @@ Readout options (set at the beginning of the script):
 
 Setting "par.retrain = 1" with unfrozen Adam training uses random initialization and is not the published MMSE-then-Adam training procedure.
 
-Manuscript reference: 92.6% classification accuracy on the complete 10,000-image MNIST test set under the weak-spiking, 16-symbol-mask condition (Fig. 4e). This is the manuscript result; a rerun should be checked against it using the matching measured data and training/readout settings. 
+Manuscript reference: 92.6% classification accuracy on the complete 10,000-image MNIST test set under the weak-spiking, 16-symbol-mask condition (Fig. 5e). This is the manuscript result; a rerun should be checked against it using the matching measured data and training/readout settings. 
 
 3. Mackey–Glass time-series prediction
 
@@ -158,7 +171,27 @@ Default condition: 100 GBaud; 4.3 mA bias; 1.10 Vpp; mask length 9; 25-sample in
 
 Outputs: "MG_results/Results_100.0GBd_4.3mA_1.10Vpp_9nodes.mat", a timestamped "RunLog_...txt", and "Prediction_100.0GBd_4.3mA_1.10Vpp_9nodes.png" when plotting is enabled. The result structure includes "par.NMSE", the test NMSE for each prediction horizon, and the file also contains "Y_test" and "T_test".
 
-Manuscript reference: minimum NMSE approximately 0.0059, with NMSE below 0.017 through ten future samples for the reported experimental condition (Fig. 5d,f). The exact comparison should be made per prediction horizon, not solely by comparing the average NMSE printed in the Command Window.
+Manuscript reference: minimum NMSE approximately 0.0059, with NMSE below 0.017 through ten future samples for the reported experimental condition (Fig. 6d,f). The exact comparison should be made per prediction horizon, not solely by comparing the average NMSE printed in the Command Window.
+
+4. Response fidelity and nonlinear transformation
+
+Script: "SpikeLD_RC_NonlinearAnalysis_forReview.m"
+
+Default condition: 100 GBaud, 1.10 Vpp, 64-symbol projection mask, using Two-Moons input sequences. Four membrane-laser operating regimes (4.0, 4.2, 4.4 and 8.0 mA) and an MZM reference are evaluated.
+
+The script calculates the repeatability SNR from two consecutive repetitions of the transmitted waveform within each oscilloscope recording. Linear finite-impulse-response (FIR) and third-order Volterra models are subsequently evaluated using five-fold cross-validation at the acquisition-block level, with 2,000 selected reservoir states per block and 20,000 states per operating condition.
+
+Outputs: "TwoMoons_results/Results.mat", "Nonlinear_results/RegimeSummary.csv", and "Nonlinear_results/NonlinearAnalysis.png" when plotting is enabled.
+
+Manuscript reference: Fig. 3a,b. The expected results are summarized below.
+
+| Operating regime | Repeatability SNR (dB) | FIR R² | Volterra R² | ΔR² |
+|---|---:|---:|---:|---:|
+| Unstable/chaotic | 0.02 | 0.227 | 0.230 | 0.003 |
+| Strong spiking | 6.38 | 0.470 | 0.603 | 0.133 |
+| Weak spiking | 10.34 | 0.794 | 0.881 | 0.087 |
+| PPR-DML | 13.32 | 0.905 | 0.925 | 0.020 |
+| MZM | 18.73 | 0.343 | 0.886 | 0.544 |
 
 ### Common issues
 
